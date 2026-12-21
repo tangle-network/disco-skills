@@ -3,7 +3,7 @@
     {
       "name": "evidence-matrix",
       "title": "Evidence matrix",
-      "description": "Compare claims against source material in a Disco study. Use when a table, ranking or count must survive conflicting versions, missing records or duplicate reports.",
+      "description": "Compare claims against source material in a Disco result. Use when a table, ranking or count must survive conflicting versions, missing records or duplicate reports.",
       "path": "skills/evidence-matrix/SKILL.md",
       "category": "Research",
       "requirements": [],
@@ -19,20 +19,20 @@
       "portable": true
     },
     {
-      "name": "refresh-a-study",
-      "title": "Refresh a study",
-      "description": "Update an existing Disco study after a new release or correction. Use when a reader needs to know what actually changed, which conclusions still hold and which work can be reused.",
-      "path": "skills/refresh-a-study/SKILL.md",
-      "category": "Research",
+      "name": "commission-a-play",
+      "title": "Design a breakthrough play",
+      "description": "Turn a hard question into a Disco play that could change what the field can do. Research the frontier first, find a way past it and put independent teams on competing solutions.",
+      "path": "skills/commission-a-play/SKILL.md",
+      "category": "Plays",
       "requirements": [],
       "portable": true
     },
     {
-      "name": "commission-a-play",
-      "title": "Commission a play",
-      "description": "Turn an ambitious research request into a reviewable Disco play brief with parallel work, a useful first result, a bounded budget and a proof of completion. Use before a run is authorized.",
-      "path": "skills/commission-a-play/SKILL.md",
-      "category": "Plays",
+      "name": "refresh-a-result",
+      "title": "Refresh a result",
+      "description": "Update an existing Disco result after a new release or correction. Use when a reader needs to know what actually changed, which conclusions still hold and which work can be reused.",
+      "path": "skills/refresh-a-result/SKILL.md",
+      "category": "Research",
       "requirements": [],
       "portable": true
     }

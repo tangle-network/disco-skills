@@ -15,7 +15,7 @@ Recover the original artifact and its version, rather than citing the author's s
 
 ## Example
 
-“Competitors copied our job descriptions.” Exact matches appeared after launch. A competing explanation is that both firms used the same recruitment template. Look for a dated earlier copy of the shared paragraphs at an unrelated employer or in the platform's defaults. Remove shared boilerplate, then test whether the unusual passages still match. Even residual similarity alone cannot establish who copied whom. A crawl date bounds when text was accessible, not when it was written.
+“This telescope discovered a new class of objects.” A rival explanation is a change in the detection pipeline. Ask each account to predict which old observations would change classification under the new software. Blind the labels and reprocess a comparable archive. A jump at the software boundary implicates selection. Count what the instrument could have detected in both periods before inferring a population change.
 
 ## Leave a correction someone can use
 

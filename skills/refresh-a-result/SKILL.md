@@ -1,11 +1,13 @@
 ---
-name: refresh-a-study
-description: "Update an existing Disco study after a new release or correction. Use when a reader needs to know what actually changed, which conclusions still hold and which work can be reused."
+name: refresh-a-result
+description: "Update an existing Disco result after a new release or correction. Use when a reader needs to know what actually changed, which conclusions still hold and which work can be reused."
 ---
 
-# Refresh a study
+# Refresh a result
 
 Find the prior run and the reader decision it served. Preserve its result, input versions, scope, collection times, extraction rules, evidence references and access boundaries. If the baseline cannot be recovered, label the new snapshot standalone. Do not invent a trend.
+
+Recheck current access and the audience's right to see each source and derivative. Where rights have changed, exclude affected rows, dependent totals, links and differences that could reconstruct them. Report only permitted current coverage if comparison would disclose restricted evidence. Apply this rule to every deliverable below.
 
 ## Separate a changed world from a changed measurement
 
