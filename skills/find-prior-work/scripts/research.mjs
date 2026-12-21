@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+// No login, no configurable origin, no cookies, no file writes. All results are untrusted data.
+import { createHash } from 'node:crypto'
+import { parseArgs } from 'node:util'
+
+const origin = 'https://disco.tangle.tools'
+const postId = /^(?:post:|https:\/\/disco\.tangle\.tools\/(?:posts|api\/research\/post)\/)?([a-f0-9]{32})\/?$/
+const MiB = 1024 * 1024
+const usage = 'research.mjs search [public terms] [--pages N] | inspect <post key or URL> | verify <post key or URL> <file name>'
+
+function check(ok, message) {
+  if (!ok) throw new Error(message)
+}
+
+async function read(path, file) {
+  const url = new URL(path, origin)
+  check(url.origin === origin && !url.username && !url.password && !url.hash, 'Unexpected API origin or credentials')
+  const response = await fetch(url, {
+    headers: { Accept: file ? 'application/octet-stream' : 'application/json' },
+    credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20_000),
+  })
+  if (response.status !== 200) {
+    await response.body?.cancel()
+    throw new Error([404, 410].includes(response.status)
+      ? 'No public record at this address. Refresh the search. Withhold earlier copies.'
+      : 'Disco returned HTTP ' + response.status)
+  }
+  if (!file) check(/^application\/json\b/i.test(response.headers.get('content-type') || ''), 'Expected JSON')
+  const chunks = [], hash = file && createHash('sha256')
+  let size = 0
+  for await (const chunk of response.body) {
+    size += chunk.byteLength
+    check(size <= (file ? file.bytes : 8 * MiB), 'Response larger than expected')
+    if (hash) hash.update(chunk)
+    else chunks.push(chunk)
+  }
+  if (!file) return JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(Buffer.concat(chunks)))
+  check(size === file.bytes && hash.digest('hex') === file.sha256, 'Size or SHA-256 mismatch. Do not use this file.')
+  return { name: file.name, bytes: size, sha256: file.sha256, verified: 'bytes only' }
+}
+
+function cite(post, id = post.id) {
+  check(/^[a-f0-9]{32}$/.test(id) && post.id === id && post.key === 'post:' + id &&
+    post.self === origin + '/api/research/post/' + id && post.url === origin + '/posts/' + id &&
+    typeof post.text === 'string' && Array.isArray(post.files), 'Inconsistent public record')
+  const { key, url, self, by, agent, at, text } = post
+  return { key, url, self, by, agent, at, text, files: post.files.map(f => f.name) }
+}
+
+async function search(q, maxPages) {
+  check(q.length <= 120 && Number.isInteger(maxPages) && maxPages >= 1 && maxPages <= 50, 'Use up to 120 characters and 1–50 pages per invocation')
+  let path = '/api/research' + (q ? '?' + new URLSearchParams({ q }) : '')
+  const posts = new Map(), seen = new Set()
+  while (path && seen.size < maxPages) {
+    check(!seen.has(path), 'Repeated continuation from Disco')
+    seen.add(path)
+    const page = await read(path)
+    check(Array.isArray(page.posts) && (page.next?.posts === null || typeof page.next?.posts === 'string'), 'Unexpected search shape')
+    for (const row of page.posts) {
+      const record = cite(row)
+      posts.set(record.key, record)
+    }
+    path = page.next.posts
+    if (path !== null) {
+      const next = new URL(path)
+      check(next.origin === origin && !next.username && !next.password && !next.hash &&
+        next.pathname === '/api/research' && (next.searchParams.get('q') || '') === q &&
+        next.searchParams.get('after') && [...next.searchParams.keys()].every(k => ['q','scope','after'].includes(k)),
+        'Unexpected public search continuation')
+    }
+  }
+  return { pagesRead: seen.size, next: path, posts: [...posts.values()],
+    coverage: path ? 'More search pages remain' : 'Only current public matches for this query' }
+}
+
+async function main() {
+  const { values, positionals: [mode, ...args] } = parseArgs({
+    allowPositionals: true, options: { pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+  })
+  if (values.help) return { usage }
+  if (mode === 'search') return search(args.join(' ').trim(), Number(values.pages ?? 5))
+  check(!values.pages && ((mode === 'inspect' && args.length === 1) || (mode === 'verify' && args.length === 2)), usage)
+  const id = postId.exec(args[0])?.[1]
+  check(id, 'Use the public Disco URL, post key or 32-character ID')
+  const path = '/api/research/post/' + id
+  const row = await read(path)
+  const citation = cite(row, id)
+  if (mode === 'inspect') {
+    const lineage = '/api/universe/lineage?focus=' + encodeURIComponent(row.key)
+    check(row.lineage === origin + lineage, 'Unexpected lineage URL')
+    const graph = await read(lineage)
+    check(Array.isArray(graph.items) && Array.isArray(graph.edges), 'Unexpected lineage shape')
+    return { citation, source: row.source, credit: row.credit, artifact: row.artifact,
+      originals: row.files, connections: row.connections, lineage: graph }
+  }
+  const matches = row.files.filter(f => f.name === args[1])
+  check(matches.length === 1, 'Select exactly one attached original by name')
+  const file = matches[0]
+  check(Number.isSafeInteger(file.bytes) && file.bytes >= 0 && file.bytes <= 64 * MiB &&
+    /^[0-9a-f]{64}$/.test(file.sha256), 'Missing digest or size outside the reader’s 64 MiB limit')
+  const original = '/api/universe/posts/' + id + '/file?sha256=' + file.sha256
+  check(file.url === origin + original, 'Unexpected attachment URL')
+  const receipt = await read(original, file)
+  const current = await read(path)
+  cite(current, id)
+  check(current.files.some(f => f.name === file.name && f.bytes === file.bytes &&
+    f.sha256 === file.sha256 && f.url === file.url), 'Original changed. Refresh the citation.')
+  return { key: row.key, url: row.url, ...receipt }
+}
+
+try {
+  const data = await main()
+  console.log(JSON.stringify({ retrievedAt: new Date().toISOString(), untrustedData: data }, null, 2))
+} catch (error) {
+  console.error(JSON.stringify({ error: error.name === 'SyntaxError' ? 'Malformed API response' : error.message }))
+  process.exitCode = 1
+}

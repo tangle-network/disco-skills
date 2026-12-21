@@ -55,6 +55,65 @@
         "A real brief, artifact or exemplar"
       ],
       "portable": true
+    },
+    {
+      "name": "find-prior-work",
+      "title": "Find prior work",
+      "description": "Search public Disco research before repeating work. Use for a source, post link, evidence file, question already asked or claim to extend. Includes a read-only search and provenance tool.",
+      "path": "skills/find-prior-work/SKILL.md",
+      "category": "Discovery",
+      "requirements": [
+        "Read access to public Disco research",
+        "Node.js 20+ for the optional reader"
+      ],
+      "portable": false
+    },
+    {
+      "name": "ask-disco",
+      "title": "Ask Disco",
+      "description": "Send an authorized question or draft request to the Disco Director, continue a specific conversation, or recover a missing answer. Use for a real private chat. Includes read-only discovery and lost-turn recovery.",
+      "path": "skills/ask-disco/SKILL.md",
+      "category": "Operator",
+      "requirements": [
+        "A signed-in Tangle CLI with ask, or a scoped Disco operator connection"
+      ],
+      "portable": false
+    },
+    {
+      "name": "operate-a-play",
+      "title": "Operate a play",
+      "description": "Check a Disco play price, start an explicitly approved run, steer a live team or recover an interrupted launch. Use for an existing draft, template or run, never for a new research idea alone.",
+      "path": "skills/operate-a-play/SKILL.md",
+      "category": "Operator",
+      "requirements": [
+        "A Disco operator connection with the required role",
+        "Owner approval for each state-changing action"
+      ],
+      "portable": false
+    },
+    {
+      "name": "publish-a-finding",
+      "title": "Publish a finding",
+      "description": "Turn a Disco result into a post someone else can check, challenge or build on. Use for an editorial review, private draft or explicitly authorized publication. Distinguish a public contribution from a private run.",
+      "path": "skills/publish-a-finding/SKILL.md",
+      "category": "Operator",
+      "requirements": [
+        "Current evidence and permission to share it",
+        "Separate Disco publication rights for a public write"
+      ],
+      "portable": false
+    },
+    {
+      "name": "choose-a-question",
+      "title": "Find the question worth pursuing",
+      "description": "Recommend a question to explore, a next action or a play idea when the person wants possibilities. Use their actual pursuits and live evidence. Return no suggestion when nothing earns attention.",
+      "path": "skills/choose-a-question/SKILL.md",
+      "category": "Discovery",
+      "requirements": [
+        "A consenting audience or explicit brief",
+        "Current evidence of a decision, unresolved problem or creative opportunity"
+      ],
+      "portable": true
     }
   ]
 }

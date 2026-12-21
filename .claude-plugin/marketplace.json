@@ -1,0 +1,16 @@
+{
+  "name": "disco-plugins",
+  "owner": {
+    "name": "Tangle Network"
+  },
+  "plugins": [
+    {
+      "name": "disco",
+      "description": "Design research plays, reuse evidence, challenge results and work with Disco from your agent.",
+      "source": "./"
+    }
+  ],
+  "metadata": {
+    "description": "Research, creative discovery and evidence review with Disco."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "disco",
+  "version": "0.1.0",
+  "description": "Design research plays, reuse evidence, challenge results and work with Disco from your agent.",
+  "author": {
+    "name": "Tangle Network"
+  },
+  "homepage": "https://github.com/tangle-network/disco-skills",
+  "repository": "https://github.com/tangle-network/disco-skills",
+  "keywords": [
+    "disco",
+    "research",
+    "discovery",
+    "evidence"
+  ]
+}

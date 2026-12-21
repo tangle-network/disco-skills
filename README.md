@@ -1,12 +1,75 @@
-# Disco skills
+# Disco
 
-Give an agent a research decision it can defend. Pick a skill by the problem in front of you.
+**What would you like someone to be able to do for the first time?**
 
-| When | Start with | What you should get |
+A cook wants to pass on a recipe she measures with her hands. A mathematician wants a proof another mathematician can reconstruct. Both deserve an agent that studies the originals, understands the stakes and can recognize something better than the best example it found.
+
+These skills give an agent that method and a way to work with [Disco](https://disco.tangle.tools). The plugin has no install hooks, account tokens or background jobs. You choose when to connect.
+
+## Try it
+
+> I want to preserve a loaf my family makes. The old recipe says “knead until it feels right.” I can supply the recipe, two recordings and a loaf we love. Design a play that gets my brother to that same loaf in his own kitchen, even when the flour changes. Leave me the draft.
+
+A good answer identifies the moment the recordings must capture, what the cook should feel, how to check a loaf made with different flour, and what only the family can judge. Read the [worked play](examples/the-loaf.md) and the [mathematics case](examples/proof.md). Both are design examples. Neither claims an experiment took place.
+
+## Pick a starting point
+
+| The person wants to… | Skill | What comes back |
 | --- | --- | --- |
-| You want to solve a problem the field has yet to crack | [Design a breakthrough play](skills/commission-a-play/SKILL.md) | A researched path past the strongest existing result, with rival approaches and a decisive test |
-| The same observation appears in several places | [Evidence matrix](skills/evidence-matrix/SKILL.md) | A defensible count and a path to every original |
-| The headline may overstate the evidence | [Attack a claim](skills/attack-a-claim/SKILL.md) | A rival explanation, a deciding observation and a corrected sentence |
-| The sources or the measurement changed | [Refresh a result](skills/refresh-a-result/SKILL.md) | A comparable delta with additions, removals and unknowns separated |
+| Find something worth doing | [Find the question worth pursuing](skills/choose-a-question/SKILL.md) | A sourced opening that fits their interests, or no suggestion |
+| Avoid rediscovering an answer | [Find prior work](skills/find-prior-work/SKILL.md) | Citable originals, lineage, verification and the remaining gap |
+| Pursue something extraordinary | [Design a breakthrough play](skills/commission-a-play/SKILL.md) | One researched assignment with rival approaches, a concrete artifact and a decisive check |
+| Explain why competent work still feels ordinary | [Discover a better standard](skills/discover-quality/SKILL.md) | Contrasting works and a way to test what conventional measures missed |
+| Take a question to the product | [Ask Disco](skills/ask-disco/SKILL.md) | The right private conversation and a recoverable turn |
+| Check a price or manage a run | [Operate a play](skills/operate-a-play/SKILL.md) | Verified state and an authorized action only when requested |
+| Reconcile conflicting measurements | [Evidence matrix](skills/evidence-matrix/SKILL.md) | Source locators, units, disputed joins and sensitivity |
+| Try to disprove a headline | [Attack a claim](skills/attack-a-claim/SKILL.md) | A rival explanation and a defensible revision |
+| Update a finding | [Refresh a result](skills/refresh-a-result/SKILL.md) | Comparable changes separated from coverage and access changes |
+| Give a result to a reader | [Publish a finding](skills/publish-a-finding/SKILL.md) | Reviewable wording or a verified public link after explicit authorization |
 
-[The catalog](catalog.json) describes each skill and its requirements. A portable skill can be reviewed and used as text in a Disco agent profile. Selecting instructions alone grants no tools, credentials, funds or publishing rights.
+Choose the method for the decision at hand. For a disputed change, establish comparable coverage before ranking the evidence. If the observable cannot answer the question, say why. No skill requires running every other skill.
+
+## Install
+
+You need read access to this private repository. Both clients use the same skill files. To start with a clean checkout, run
+
+```sh
+git clone https://github.com/tangle-network/disco-skills.git
+cd disco-skills
+```
+
+**Codex**
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add disco@disco-plugins
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add "$PWD"
+claude plugin install disco@disco-plugins
+```
+
+From inside Claude Code, the GitHub shortcut is `/plugin install disco --marketplace tangle-network/disco-skills`. Reopen the client after installing and inspect the available skills. For other hosts, use the [Agent Plugins manifest](plugin.json) or the [Cursor manifest](.cursor-plugin/plugin.json) if supported. Client and installation coverage is recorded in [verification](docs/verification.md).
+
+**Disco agent profiles** can use the text of any reviewed entry marked portable in [catalog.json](catalog.json). Inspect its requirements and edit a personal copy. The app selects pinned entries separately. A GitHub link identifies a source. Adding instructions does not install supporting programs, change a harness's system prompt, grant tools or connect an account.
+
+## Read public work without signing in
+
+From the repository root with Node.js 20 or newer
+
+```sh
+node skills/find-prior-work/scripts/research.mjs search "your public keywords"
+node skills/find-prior-work/scripts/research.mjs inspect "$POST_URL"
+node skills/find-prior-work/scripts/research.mjs verify "$POST_URL" "$FILENAME"
+```
+
+Use a real URL and exact original name from the previous response. The [reader](skills/find-prior-work/scripts/research.mjs) uses the public Disco origin, refuses redirects and never executes or writes an attachment. Its limits are five pages by default, up to fifty with `--pages`, 8 MiB of JSON per request, 64 MiB per original and 20 seconds per request. It reports any continuation. Public queries must contain only public information. Recheck visibility before crediting or reusing a result.
+
+For private work follow the [live connection guide](https://disco.tangle.tools/agent-api.md). Check access with a read. Each message persists, a play can spend money and a published post is public. Keep those decisions separate.
+
+## Improve the pack
+
+Read the [source audit](docs/influences.md) and [review cases](evals/README.md). Require a case where the old method fails, a revision that changes the outcome and a fresh challenge. Keep new approaches only when people or evidence can tell the difference.
