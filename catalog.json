@@ -1,0 +1,40 @@
+{
+  "skills": [
+    {
+      "name": "evidence-matrix",
+      "title": "Evidence matrix",
+      "description": "Compare claims against source material in a Disco study. Use when a table, ranking or count must survive conflicting versions, missing records or duplicate reports.",
+      "path": "skills/evidence-matrix/SKILL.md",
+      "category": "Research",
+      "requirements": [],
+      "portable": true
+    },
+    {
+      "name": "attack-a-claim",
+      "title": "Attack a claim",
+      "description": "Try to overturn the most consequential conclusion in a Disco result before relying on it. Use for causal language, surprisingly strong effects, claimed firsts and public headlines.",
+      "path": "skills/attack-a-claim/SKILL.md",
+      "category": "Research",
+      "requirements": [],
+      "portable": true
+    },
+    {
+      "name": "refresh-a-study",
+      "title": "Refresh a study",
+      "description": "Update an existing Disco study after a new release or correction. Use when a reader needs to know what actually changed, which conclusions still hold and which work can be reused.",
+      "path": "skills/refresh-a-study/SKILL.md",
+      "category": "Research",
+      "requirements": [],
+      "portable": true
+    },
+    {
+      "name": "commission-a-play",
+      "title": "Commission a play",
+      "description": "Turn an ambitious research request into a reviewable Disco play brief with parallel work, a useful first result, a bounded budget and a proof of completion. Use before a run is authorized.",
+      "path": "skills/commission-a-play/SKILL.md",
+      "category": "Plays",
+      "requirements": [],
+      "portable": true
+    }
+  ]
+}
