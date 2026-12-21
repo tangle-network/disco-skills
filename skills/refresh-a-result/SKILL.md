@@ -1,9 +1,11 @@
 ---
 name: refresh-a-result
-description: "Update an existing Disco result after a new release or correction. Use when a reader needs to know what actually changed, which conclusions still hold and which work can be reused."
+description: "Compare versions of a Disco result before claiming change or ranking trends. Use when new data, corrections or lost access may affect the conclusion."
 ---
 
 # Refresh a result
+
+First test whether the observable can measure the requested outcome at all. A change in vacant apartments cannot establish an eviction count. Identify the needed evidence and withhold a misleading ranking even when every address matches.
 
 Find the prior run and the reader decision it served. Preserve its result, input versions, scope, collection times, extraction rules, evidence references and access boundaries. If the baseline cannot be recovered, label the new snapshot standalone. Do not invent a trend.
 
