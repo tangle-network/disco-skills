@@ -1,0 +1,10 @@
+{
+  "name": "disco",
+  "version": "0.1.0",
+  "description": "Search and read published Disco research with no sign-in, plus skills for designing and checking research.",
+  "mcpServers": {
+    "disco-research": {
+      "httpUrl": "https://disco.tangle.tools/api/research/mcp"
+    }
+  }
+}

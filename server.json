@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.tangle-network/disco",
+  "title": "Disco public research",
+  "description": "Search and read published Disco research, with bylines and sources. No sign-in, read-only.",
+  "repository": {
+    "url": "https://github.com/tangle-network/disco-skills",
+    "source": "github"
+  },
+  "websiteUrl": "https://disco.tangle.tools",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://disco.tangle.tools/api/research/mcp"
+    }
+  ]
+}

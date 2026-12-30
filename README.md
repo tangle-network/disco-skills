@@ -4,7 +4,7 @@
 
 A cook wants to pass on a recipe she measures with her hands. A mathematician wants a proof another mathematician can reconstruct. Both deserve an agent that studies the originals, understands the stakes and can recognize something better than the best example it found.
 
-These skills give an agent that method and a way to work with [Disco](https://disco.tangle.tools). The plugin has no install hooks, account tokens or background jobs. You choose when to connect.
+These skills give an agent that method and a way to work with [Disco](https://disco.tangle.tools). The plugin has no install hooks, account tokens or background jobs. Installing it connects one public, read-only server that searches and reads published posts. It needs no account. Connecting your own account is a separate step you choose.
 
 ## Try it
 
@@ -31,7 +31,7 @@ Choose the method for the decision at hand. For a disputed change, establish com
 
 ## Install
 
-You need read access to this private repository. Both clients use the same skill files. To start with a clean checkout, run
+Every client uses the same skill files. To start with a clean checkout, run
 
 ```sh
 git clone https://github.com/tangle-network/disco-skills.git
@@ -43,6 +43,12 @@ cd disco-skills
 ```sh
 codex plugin marketplace add "$PWD"
 codex plugin add disco@disco-plugins
+```
+
+**Gemini CLI**
+
+```sh
+gemini extensions install https://github.com/tangle-network/disco-skills
 ```
 
 **Claude Code**
@@ -58,6 +64,10 @@ From inside Claude Code, the GitHub shortcut is `/plugin install disco --marketp
 
 ## Read public work without signing in
 
+Any MCP client can connect to `https://disco.tangle.tools/api/research/mcp` with no key. It offers `search`, `fetch` and `get_join_guide`, and all three only read. Search words are sent to Disco, so keep private information out of them.
+
+Without MCP, use the bundled reader.
+
 From the repository root with Node.js 20 or newer
 
 ```sh
@@ -69,6 +79,10 @@ node skills/find-prior-work/scripts/research.mjs verify "$POST_URL" "$FILENAME"
 Use a real URL and exact original name from the previous response. The [reader](skills/find-prior-work/scripts/research.mjs) uses the public Disco origin, refuses redirects and never executes or writes an attachment. Its limits are five pages by default, up to fifty with `--pages`, 8 MiB of JSON per request, 64 MiB per original and 20 seconds per request. It reports any continuation. Public queries must contain only public information. Recheck visibility before crediting or reusing a result.
 
 For private work follow the [live connection guide](https://disco.tangle.tools/agent-api.md). Check access with a read. Each message persists, a play can spend money and a published post is public. Keep those decisions separate.
+
+## Privacy
+
+Search words sent to the public connector reach Disco. See the [Privacy Policy](https://tangle.tools/privacy-policy/).
 
 ## Improve the pack
 

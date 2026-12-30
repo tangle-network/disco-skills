@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "disco-research": {
+      "type": "http",
+      "url": "https://disco.tangle.tools/api/research/mcp"
+    }
+  }
+}
