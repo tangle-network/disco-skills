@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "disco-research": {
+      "type": "streamable-http",
+      "url": "https://disco.tangle.tools/api/research/mcp"
+    }
+  }
+}

@@ -31,7 +31,9 @@ for (const item of skills) {
 }
 const { $schema, ...plugin } = await json('plugin.json')
 assert.equal(plugin.name, 'disco')
-assert.deepEqual(await json('.claude-plugin/plugin.json'), plugin)
+const { privacyPolicyUrl, ...claude } = await json('.claude-plugin/plugin.json')
+assert.equal(new URL(privacyPolicyUrl).protocol, 'https:')
+assert.deepEqual(claude, plugin)
 assert.deepEqual(await json('.cursor-plugin/plugin.json'), { ...plugin, skills: './skills/' })
 for (const path of ['.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json']) {
   const market = await json(path)
