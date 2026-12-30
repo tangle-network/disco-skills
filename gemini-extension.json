@@ -4,7 +4,8 @@
   "description": "Search and read published Disco research with no sign-in, plus skills for designing and checking research.",
   "mcpServers": {
     "disco-research": {
-      "httpUrl": "https://disco.tangle.tools/api/research/mcp"
+      "type": "http",
+      "url": "https://disco.tangle.tools/api/research/mcp"
     }
   }
 }
