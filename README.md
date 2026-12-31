@@ -73,6 +73,7 @@ From the repository root with Node.js 20 or newer
 ```sh
 node skills/find-prior-work/scripts/research.mjs search "your public keywords"
 node skills/find-prior-work/scripts/research.mjs inspect "$POST_URL"
+node skills/find-prior-work/scripts/research.mjs compare "$POST_URL" from:1
 node skills/find-prior-work/scripts/research.mjs verify "$POST_URL" "$FILENAME"
 ```
 

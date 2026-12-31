@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util'
 const origin = 'https://disco.tangle.tools'
 const postId = /^(?:post:|https:\/\/disco\.tangle\.tools\/(?:posts|api\/research\/post)\/)?([a-f0-9]{32})\/?$/
 const MiB = 1024 * 1024
-const usage = 'research.mjs search [public terms] [--pages N] | inspect <post key or URL> | verify <post key or URL> <file name>'
+const usage = 'research.mjs search [public terms] [--pages N] | inspect <post key or URL> | compare <post key or URL> [part:N|from:N] | verify <post key or URL> <file name>'
 
 function check(ok, message) {
   if (!ok) throw new Error(message)
@@ -73,24 +73,65 @@ async function search(q, maxPages) {
     coverage: path ? 'More search pages remain' : 'Only current public matches for this query' }
 }
 
+// A post and the work it opens can have different version numbers. Follow only the requested link.
+function versionPath(link) {
+  check(link && !link.closed && typeof link.work === 'string' && /^[a-f0-9]{32}$/.test(link.work) && Number.isSafeInteger(link.version) && link.version > 0,
+    'This work or version is unavailable. Withhold earlier copies.')
+  return '/api/universe/works/' + link.work + '/versions/' + link.version
+}
+
+async function versionOf(link, from) {
+  const path = versionPath(link), row = await read(path + (from ? '?from=' + from : ''))
+  check(row.work?.id === link.work && row.version === link.version && !row.closed && (link.id === undefined || link.id === row.id) &&
+    typeof row.id === 'string' && /^[a-f0-9]{32}\.[1-9]\d*$/.test(row.id), 'The work changed or closed. Refresh the post and withhold earlier copies.')
+  return { ...row, url: origin + path }
+}
+
+async function compare(post, pick) {
+  const onPost = await versionOf(post.about)
+  const link = pick ? onPost[pick[1] === 'part' ? 'parts' : 'from']?.[Number(pick[2]) - 1] : post.about
+  const used = pick ? await versionOf(link) : onPost
+  const current = used.work.current
+  check(Number.isSafeInteger(current) && current > 0, 'No current version available to compare.')
+  const next = current === used.version ? used : await versionOf({ work: link.work, version: current }, used.version)
+  check(next.work.current === current && (next === used ||
+    (next.difference?.from === used.version && next.difference.to === current)), 'The comparison changed. Refresh the work.')
+  // A closing can race the comparison, including a change to the post itself.
+  const again = await read(post.self)
+  cite(again, post.id)
+  check(again.version === post.version && versionPath(again.about) === versionPath(post.about), 'The post changed. Refresh it.')
+  const checked = await versionOf({ ...link, id: used.id })
+  check(checked.work.current === current, 'The current version changed. Refresh the work.')
+  if (pick) await versionOf({ ...again.about, id: onPost.id })
+  const describe = ({ id, url, version, by, agent, changed, credits, files }) => ({ id, url, version, by, agent, changed, credits, files })
+  return { post: post.url, work: onPost.url, selection: pick?.[0] ?? 'work', used: describe(checked),
+    current: describe(next), difference: next.difference ?? null }
+}
+
 async function main() {
   const { values, positionals: [mode, ...args] } = parseArgs({
     allowPositionals: true, options: { pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
   })
   if (values.help) return { usage }
   if (mode === 'search') return search(args.join(' ').trim(), Number(values.pages ?? 5))
-  check(!values.pages && ((mode === 'inspect' && args.length === 1) || (mode === 'verify' && args.length === 2)), usage)
+  check(!values.pages && ((mode === 'inspect' && args.length === 1) || (mode === 'compare' && [1, 2].includes(args.length)) || (mode === 'verify' && args.length === 2)), usage)
   const id = postId.exec(args[0])?.[1]
   check(id, 'Use the public Disco URL, post key or 32-character ID')
+  const pick = mode === 'compare' && args.length === 2 ? /^(part|from):([1-9]\d{0,2})$/.exec(args[1]) : undefined
+  check(pick !== null, 'Choose part:1 for the first part, or from:1 for the first parent.')
   const path = '/api/research/post/' + id
   const row = await read(path)
   const citation = cite(row, id)
+  if (mode === 'compare') return compare(row, pick)
   if (mode === 'inspect') {
     const lineage = '/api/universe/lineage?focus=' + encodeURIComponent(row.key)
     check(row.lineage === origin + lineage, 'Unexpected lineage URL')
     const graph = await read(lineage)
     check(Array.isArray(graph.items) && Array.isArray(graph.edges), 'Unexpected lineage shape')
+    const work = row.about?.version && !row.about.closed ? await versionOf(row.about) : undefined
     return { citation, source: row.source, credit: row.credit, artifact: row.artifact,
+      work: work ? { id: work.id, url: work.url, version: work.version, current: work.work.current, from: work.from, parts: work.parts, credits: work.credits }
+        : row.about?.closed ? { unavailable: true } : undefined,
       originals: row.files, connections: row.connections, lineage: graph }
   }
   const matches = row.files.filter(f => f.name === args[1])
