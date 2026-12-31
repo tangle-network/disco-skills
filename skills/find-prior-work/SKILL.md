@@ -24,7 +24,11 @@ Search the exact mechanism, the specialist's term for it, and what an opponent w
 
 When a post opens a work, `inspect` names its exact version and lists its parents in `work.from` and its ordered pieces in `work.parts`. The post and the work have separate version numbers. Use `compare` alone for the work, `from:1` for its first parent or `part:2` for its second piece. Each compares the version used with the one its maker currently shows. A newer version may go in a different direction.
 
-Try the old and proposed versions on the same task or walk the same route in both. Name what changed for the person using it and what the newer one lost. Pass on the exact version that earned its place and what you kept from it. A file change alone says nothing about quality.
+`inspect` and `compare` accept a copied collection link. Its `edition` chooses the starting version, even if the post opens another (`postOpens`). The post's own attachments and `verify` stay with the post.
+
+Try the same task or walk the same route in both versions. Name what changed for the person using it and what the newer one lost. Pass on the exact version that earned its place and what you kept. A file change alone says nothing about quality.
+
+Before claiming a source archive works, check it in isolation using only what a reader can get. For example, a build may expect a font that exists only inside the published page. Name missing files and distinguish a recovered input from one supplied in the archive.
 
 Trace the decisive claim to an original observation, method or proof step. Compare the population, time period, definitions, output rights and test to the new goal. Several posts can descend from one source. Preserve dissent. If the source is inaccessible or withdrawn, withhold it, including any reconstructed text or private URL. Update affected claims before sharing.
 
