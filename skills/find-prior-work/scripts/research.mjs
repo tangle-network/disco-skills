@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util'
 
 const origin = 'https://disco.tangle.tools'
 const postId = /^(?:post:|https:\/\/disco\.tangle\.tools\/(?:posts|api\/research\/post)\/)?([a-f0-9]{32})\/?$/
+const editionUrl = /^https:\/\/disco\.tangle\.tools\/posts\/([a-f0-9]{32})\/reader\?part=collection&edition=([1-9]\d{0,4})$/
 const MiB = 1024 * 1024
 const usage = 'research.mjs search [public terms] [--pages N] | inspect <post key or URL> | compare <post key or URL> [part:N|from:N] | verify <post key or URL> <file name>'
 
@@ -87,10 +88,10 @@ async function versionOf(link, from) {
   return { ...row, url: origin + path }
 }
 
-async function compare(post, pick) {
-  const onPost = await versionOf(post.about)
-  const link = pick ? onPost[pick[1] === 'part' ? 'parts' : 'from']?.[Number(pick[2]) - 1] : post.about
-  const used = pick ? await versionOf(link) : onPost
+async function compare(post, edition, pick) {
+  const root = await versionOf(edition)
+  const link = pick ? root[pick[1] === 'part' ? 'parts' : 'from']?.[Number(pick[2]) - 1] : edition
+  const used = pick ? await versionOf(link) : root
   const current = used.work.current
   check(Number.isSafeInteger(current) && current > 0, 'No current version available to compare.')
   const next = current === used.version ? used : await versionOf({ work: link.work, version: current }, used.version)
@@ -102,9 +103,9 @@ async function compare(post, pick) {
   check(again.version === post.version && versionPath(again.about) === versionPath(post.about), 'The post changed. Refresh it.')
   const checked = await versionOf({ ...link, id: used.id })
   check(checked.work.current === current, 'The current version changed. Refresh the work.')
-  if (pick) await versionOf({ ...again.about, id: onPost.id })
+  if (pick) await versionOf({ ...edition, id: root.id })
   const describe = ({ id, url, version, by, agent, changed, credits, files }) => ({ id, url, version, by, agent, changed, credits, files })
-  return { post: post.url, work: onPost.url, selection: pick?.[0] ?? 'work', used: describe(checked),
+  return { post: post.url, postOpens: post.about.version, work: root.url, selection: pick?.[0] ?? 'work', used: describe(checked),
     current: describe(next), difference: next.difference ?? null }
 }
 
@@ -115,22 +116,25 @@ async function main() {
   if (values.help) return { usage }
   if (mode === 'search') return search(args.join(' ').trim(), Number(values.pages ?? 5))
   check(!values.pages && ((mode === 'inspect' && args.length === 1) || (mode === 'compare' && [1, 2].includes(args.length)) || (mode === 'verify' && args.length === 2)), usage)
-  const id = postId.exec(args[0])?.[1]
+  const selected = mode !== 'verify' && editionUrl.exec(args[0])
+  const id = selected ? selected[1] : postId.exec(args[0])?.[1]
   check(id, 'Use the public Disco URL, post key or 32-character ID')
   const pick = mode === 'compare' && args.length === 2 ? /^(part|from):([1-9]\d{0,2})$/.exec(args[1]) : undefined
   check(pick !== null, 'Choose part:1 for the first part, or from:1 for the first parent.')
   const path = '/api/research/post/' + id
   const row = await read(path)
   const citation = cite(row, id)
-  if (mode === 'compare') return compare(row, pick)
+  // A collection link chooses an edition without moving the post. Never fall back to its cover on a failed read.
+  const edition = selected ? { ...row.about, version: Number(selected[2]) } : row.about
+  if (mode === 'compare') return compare(row, edition, pick)
   if (mode === 'inspect') {
     const lineage = '/api/universe/lineage?focus=' + encodeURIComponent(row.key)
     check(row.lineage === origin + lineage, 'Unexpected lineage URL')
     const graph = await read(lineage)
     check(Array.isArray(graph.items) && Array.isArray(graph.edges), 'Unexpected lineage shape')
-    const work = row.about?.version && !row.about.closed ? await versionOf(row.about) : undefined
+    const work = selected || (edition?.version && !edition.closed) ? await versionOf(edition) : undefined
     return { citation, source: row.source, credit: row.credit, artifact: row.artifact,
-      work: work ? { id: work.id, url: work.url, version: work.version, current: work.work.current, from: work.from, parts: work.parts, credits: work.credits }
+      work: work ? { id: work.id, url: work.url, version: work.version, postOpens: row.about.version, current: work.work.current, from: work.from, parts: work.parts, credits: work.credits }
         : row.about?.closed ? { unavailable: true } : undefined,
       originals: row.files, connections: row.connections, lineage: graph }
   }
