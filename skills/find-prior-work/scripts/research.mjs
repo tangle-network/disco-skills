@@ -4,18 +4,22 @@ import { createHash } from 'node:crypto'
 import { parseArgs } from 'node:util'
 
 const origin = 'https://disco.tangle.tools'
+const mediaOrigin = 'https://disco-media.tangle.tools'
 const postId = /^(?:post:|https:\/\/disco\.tangle\.tools\/(?:posts|api\/research\/post)\/)?([a-f0-9]{32})\/?$/
 const editionUrl = /^https:\/\/disco\.tangle\.tools\/posts\/([a-f0-9]{32})\/reader\?part=collection&edition=([1-9]\d{0,4})$/
 const MiB = 1024 * 1024
-const usage = 'research.mjs search [public terms] [--pages N] | inspect <post key or URL> | compare <post key or URL> [part:N|from:N] | verify <post key or URL> <file name>'
+const jsonLimit = 8 * MiB
+const usage = 'research.mjs search [public terms] [--pages N] | inspect <post key or URL> | compare <post key or URL> [part:N|from:N] | verify <post key or URL> <file name> [sha256]'
 
 function check(ok, message) {
   if (!ok) throw new Error(message)
 }
 
 async function read(path, file) {
-  const url = new URL(path, origin)
-  check(url.origin === origin && !url.username && !url.password && !url.hash, 'Unexpected API origin or credentials')
+  const host = file?.kind === 'file' ? mediaOrigin : origin
+  const url = new URL(path, host)
+  check(url.origin === host && !url.username && !url.password && !url.hash, 'Unexpected origin or credentials')
+  if (file) check(url.href === file.url, 'Unexpected attachment URL')
   const response = await fetch(url, {
     headers: { Accept: file ? 'application/octet-stream' : 'application/json' },
     credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20_000),
@@ -28,16 +32,36 @@ async function read(path, file) {
   }
   if (!file) check(/^application\/json\b/i.test(response.headers.get('content-type') || ''), 'Expected JSON')
   const chunks = [], hash = file && createHash('sha256')
+  const pack = file?.holds?.files && file.bytes <= jsonLimit
   let size = 0
   for await (const chunk of response.body) {
     size += chunk.byteLength
-    check(size <= (file ? file.bytes : 8 * MiB), 'Response larger than expected')
-    if (hash) hash.update(chunk)
-    else chunks.push(chunk)
+    check(size <= (file ? file.bytes : jsonLimit), 'Response larger than expected')
+    if (file) hash.update(chunk)
+    if (!file || pack) chunks.push(chunk)
   }
-  if (!file) return JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(Buffer.concat(chunks)))
+  const json = () => JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(Buffer.concat(chunks)))
+  if (!file) return json()
   check(size === file.bytes && hash.digest('hex') === file.sha256, 'Size or SHA-256 mismatch. Do not use this file.')
-  return { name: file.name, bytes: size, sha256: file.sha256, verified: 'bytes only' }
+  // A pack may carry a different edition from the page people open. Return only the fingerprint.
+  const page = pack ? json()?.files?.['index.html'] : null
+  const indexHtml = typeof page === 'string' ? { bytes: Buffer.byteLength(page), sha256: createHash('sha256').update(page).digest('hex') } : null
+  return { name: file.name, bytes: size, sha256: file.sha256, verified: 'bytes only', indexHtml }
+}
+
+// A source pack alongside a page is in media. A standalone attachment is in files.
+function originals(post) {
+  return post.files.concat((post.media ?? []).filter(item => item.kind === 'file'))
+}
+
+const fileNames = post => originals(post).map(file => file.name)
+
+function named(post, name, digest) {
+  const matches = originals(post).filter(file => file.name === name && (digest === undefined || file.sha256 === digest))
+  check(matches.length, 'No matching public original. Withhold earlier copies.')
+  check(matches.every(f => f.sha256 === matches[0].sha256 && f.bytes === matches[0].bytes),
+    'Multiple originals have this name. Add the exact SHA-256 from inspect.')
+  return matches[0]
 }
 
 function cite(post, id = post.id) {
@@ -45,7 +69,7 @@ function cite(post, id = post.id) {
     post.self === origin + '/api/research/post/' + id && post.url === origin + '/posts/' + id &&
     typeof post.text === 'string' && Array.isArray(post.files), 'Inconsistent public record')
   const { key, url, self, by, agent, at, text } = post
-  return { key, url, self, by, agent, at, text, files: post.files.map(f => f.name) }
+  return { key, url, self, by, agent, at, text, version: post.version ?? null, files: fileNames(post) }
 }
 
 async function search(q, maxPages) {
@@ -110,12 +134,16 @@ async function compare(post, edition, pick) {
 }
 
 async function main() {
+  // An original can have a name like "--help". Only search accepts options with its arguments.
+  const argv = process.argv.slice(2)
+  if (argv[0] === 'verify' && argv.length > 2 && argv[1] !== '--') argv.splice(1, 0, '--')
   const { values, positionals: [mode, ...args] } = parseArgs({
-    allowPositionals: true, options: { pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+    args: argv, allowPositionals: true, options: { pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
   })
   if (values.help) return { usage }
   if (mode === 'search') return search(args.join(' ').trim(), Number(values.pages ?? 5))
-  check(!values.pages && ((mode === 'inspect' && args.length === 1) || (mode === 'compare' && [1, 2].includes(args.length)) || (mode === 'verify' && args.length === 2)), usage)
+  check(!values.pages && ((mode === 'inspect' && args.length === 1) || (mode === 'compare' && [1, 2].includes(args.length)) || (mode === 'verify' && [2, 3].includes(args.length))), usage)
+  if (args.length === 3) check(/^[a-f0-9]{64}$/.test(args[2]), 'Use the full SHA-256 from inspect.')
   const selected = mode !== 'verify' && editionUrl.exec(args[0])
   const id = selected ? selected[1] : postId.exec(args[0])?.[1]
   check(id, 'Use the public Disco URL, post key or 32-character ID')
@@ -136,21 +164,26 @@ async function main() {
     return { citation, source: row.source, credit: row.credit, artifact: row.artifact,
       work: work ? { id: work.id, url: work.url, version: work.version, postOpens: row.about.version, current: work.work.current, from: work.from, parts: work.parts, credits: work.credits }
         : row.about?.closed ? { unavailable: true } : undefined,
-      originals: row.files, connections: row.connections, lineage: graph }
+      originals: originals(row), inaccessibleFiles: row.closed?.length,
+      companions: row.parts?.map(part => ({ key: 'post:' + part.id, files: fileNames(part) })),
+      connections: row.connections, lineage: graph }
   }
-  const matches = row.files.filter(f => f.name === args[1])
-  check(matches.length === 1, 'Select exactly one attached original by name')
-  const file = matches[0]
+  const file = named(row, args[1], args[2])
   check(Number.isSafeInteger(file.bytes) && file.bytes >= 0 && file.bytes <= 64 * MiB &&
     /^[0-9a-f]{64}$/.test(file.sha256), 'Missing digest or size outside the reader’s 64 MiB limit')
-  const original = '/api/universe/posts/' + id + '/file?sha256=' + file.sha256
-  check(file.url === origin + original, 'Unexpected attachment URL')
+  const original = file.kind === 'file'
+    ? '/media/' + file.sha256 + '.bin?name=' + encodeURIComponent(file.name)
+    : '/api/universe/posts/' + id + '/file?sha256=' + file.sha256
   const receipt = await read(original, file)
   const current = await read(path)
   cite(current, id)
-  check(current.files.some(f => f.name === file.name && f.bytes === file.bytes &&
-    f.sha256 === file.sha256 && f.url === file.url), 'Original changed. Refresh the citation.')
-  return { key: row.key, url: row.url, ...receipt }
+  const again = named(current, file.name, args[2])
+  check(row.version === current.version && again.bytes === file.bytes &&
+    again.sha256 === file.sha256 && again.url === file.url, 'Original changed. Refresh the citation.')
+  const pages = current.media?.filter(item => item.kind === 'page')
+  const index = receipt.indexHtml
+  if (index) index.matchesPost = pages?.length ? pages.some(p => p.bytes === index.bytes && p.sha256 === index.sha256) : null
+  return { key: row.key, url: row.url, postVersion: citation.version, ...receipt }
 }
 
 try {
