@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util'
 const origin = 'https://disco.tangle.tools'
 const mediaOrigin = 'https://disco-media.tangle.tools'
 const postId = /^(?:post:|https:\/\/disco\.tangle\.tools\/(?:posts|api\/research\/post)\/)?([a-f0-9]{32})\/?$/
-const editionUrl = /^https:\/\/disco\.tangle\.tools\/posts\/([a-f0-9]{32})\/reader\?part=collection&edition=([1-9]\d{0,4})$/
+const editionUrl = /^https:\/\/disco\.tangle\.tools\/posts\/([a-f0-9]{32})\/reader\?part=collection&edition=((?:[a-f0-9]{32}\.)?[1-9]\d{0,4})$/
 const MiB = 1024 * 1024
 const jsonLimit = 8 * MiB
 const usage = 'research.mjs search [public terms] [--pages N] | inspect <post key or URL> | compare <post key or URL> [part:N|from:N] | verify <post key or URL> <file name> [sha256]'
@@ -100,14 +100,19 @@ async function search(q, maxPages) {
 
 // A post and the work it opens can have different version numbers. Follow only the requested link.
 function versionPath(link) {
-  check(link && !link.closed && typeof link.work === 'string' && /^[a-f0-9]{32}$/.test(link.work) && Number.isSafeInteger(link.version) && link.version > 0,
+  const ref = link?.version
+  check(link && !link.closed && typeof link.work === 'string' && /^[a-f0-9]{32}$/.test(link.work) &&
+    ((Number.isSafeInteger(ref) && ref > 0) || (typeof ref === 'string' && /^[a-f0-9]{32}\.[1-9]\d{0,4}$/.test(ref))),
     'This work or version is unavailable. Withhold earlier copies.')
-  return '/api/universe/works/' + link.work + '/versions/' + link.version
+  // A version's birth number is a position only in its original work. Elsewhere, ask by permanent ID.
+  const key = typeof ref === 'string' && ref.startsWith(link.work + '.') ? ref.split('.')[1] : ref
+  return '/api/universe/works/' + link.work + '/versions/' + key
 }
 
 async function versionOf(link, from) {
   const path = versionPath(link), row = await read(path + (from ? '?from=' + from : ''))
-  check(row.work?.id === link.work && row.version === link.version && !row.closed && (link.id === undefined || link.id === row.id) &&
+  check(row.work?.id === link.work && (typeof link.version === 'number' ? row.version : row.id) === link.version &&
+    Number.isSafeInteger(row.version) && row.version > 0 && !row.closed && (link.id === undefined || link.id === row.id) &&
     typeof row.id === 'string' && /^[a-f0-9]{32}\.[1-9]\d*$/.test(row.id), 'The work changed or closed. Refresh the post and withhold earlier copies.')
   return { ...row, url: origin + path }
 }
@@ -153,7 +158,7 @@ async function main() {
   const row = await read(path)
   const citation = cite(row, id)
   // A collection link chooses an edition without moving the post. Never fall back to its cover on a failed read.
-  const edition = selected ? { ...row.about, version: Number(selected[2]) } : row.about
+  const edition = selected ? { ...row.about, version: selected[2].includes('.') ? selected[2] : Number(selected[2]) } : row.about
   if (mode === 'compare') return compare(row, edition, pick)
   if (mode === 'inspect') {
     const lineage = '/api/universe/lineage?focus=' + encodeURIComponent(row.key)

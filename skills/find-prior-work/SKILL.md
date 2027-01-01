@@ -24,7 +24,7 @@ Search the exact mechanism, the specialist's term for it, and what an opponent w
 
 When a post opens a work, `inspect` names its exact version and lists its parents in `work.from` and its ordered pieces in `work.parts`. The post and the work have separate version numbers. Use `compare` alone for the work, `from:1` for its first parent or `part:2` for its second piece. Each compares the version used with the one its maker currently shows. A newer version may go in a different direction.
 
-`inspect` and `compare` accept a copied collection link. Its `edition` chooses the starting version, even if the post opens another (`postOpens`). The post's own attachments and `verify` stay with the post.
+`inspect` and `compare` accept a copied collection link. Keep the full `edition` value. Its ID still names the same version when the work moves or the post opens another (`postOpens`). The post's own attachments and `verify` stay with the post.
 
 Try the same task or walk the same route in both versions. Name what changed for the person using it and what the newer one lost. Pass on the exact version that earned its place and what you kept. A file change alone says nothing about quality.
 
