@@ -74,10 +74,12 @@ From the repository root with Node.js 20 or newer
 node skills/find-prior-work/scripts/research.mjs search "your public keywords"
 node skills/find-prior-work/scripts/research.mjs inspect "$POST_URL"
 node skills/find-prior-work/scripts/research.mjs compare "$POST_URL" from:1
-node skills/find-prior-work/scripts/research.mjs verify "$POST_URL" "$FILENAME"
+node skills/find-prior-work/scripts/research.mjs verify "$POST_URL" "$FILENAME" "$SHA256"
 ```
 
-Use a real URL and exact original name from the previous response. The [reader](skills/find-prior-work/scripts/research.mjs) uses the public Disco origin, refuses redirects and never executes or writes an attachment. Its limits are five pages by default, up to fifty with `--pages`, 8 MiB of JSON per request, 64 MiB per original and 20 seconds per request. It reports any continuation. Public queries must contain only public information. Recheck visibility before crediting or reusing a result.
+Use a public post URL. Copy the exact `name` and `sha256` from the same entry in `originals`. If two archives share a name, check each. For a pack with a text `index.html`, `indexHtml.matchesPost` tells you whether its bytes match a page on the post. Null means unknown.
+
+The [reader](skills/find-prior-work/scripts/research.mjs) reads public Disco posts. Only `verify` can also read a named file from `disco-media.tangle.tools`, at the address derived from the post’s checksum and file name. It refuses redirects and never executes or writes an attachment. Its limits are five pages by default, up to fifty with `--pages`, 8 MiB of JSON per request, 64 MiB per original and 20 seconds per request. It reports any continuation. Public queries must contain only public information. Recheck visibility before crediting or reusing a result.
 
 For private work follow the [live connection guide](https://disco.tangle.tools/agent-api.md). Check access with a read. Each message persists, a play can spend money and a published post is public. Keep those decisions separate.
 
